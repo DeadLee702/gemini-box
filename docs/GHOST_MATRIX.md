@@ -7,7 +7,7 @@
 
 ## Purpose
 
-Ghost Matrix is the **controlled-isolation** concept of the Z-12 platform. Where
+Ghost Matrix is the **controlled-isolation** concept proposed for Z3. Where
 Gemini-Box establishes a hardened, signed execution boundary, Ghost Matrix is the
 place a suspicious workload is *observed* rather than trusted: a sandboxed, read-only
 mirror of the runtime where behavior can be evaluated without granting it authority
@@ -22,7 +22,7 @@ over real resources.
 - **Safe execution boundaries** — fail-closed: if isolation cannot be guaranteed,
   the workload does not run.
 
-## Relationship to the rest of Z-12
+## Relationship to the rest of Z3
 
 ```text
 EVK verify ─▶ Gemini-Box sign/execute ─▶ (suspicious?) ─▶ Ghost Matrix (observe, isolate)

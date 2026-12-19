@@ -1,21 +1,20 @@
-# Gemini-Box — Cryptographic Signing Layer
-> ed25519 signing for the Z-12 EVK Stack. Adds non-repudiation to deterministic `.evkp` artifacts.
-## Role in the Z-12 Platform
+# Gemini-Box — Z3 Analysis and Signing Room
+> Ed25519 signing utilities and incident triage for Z3 evidence artifacts.
+## Role in Z3
 | Component | Role |
 |-----------|------|
-| EVK | Deterministic identity/integrity verification + Kill Vector runtime enforcement |
-| Gemini-Box (this repo) | ed25519 signing, non-repudiation, forensic triage analysis |
-| Adversarial Compliance Matrix | Continuous runtime validation |
+| EVK | Integrity verification |
+| Gemini-Box (this repo) | Signing utilities and incident triage |
+| Adversarial Compliance Matrix | Compliance and threat determination |
 ---
 ## Summary
-Gemini-Box signs `.evkp` bundles (ed25519) and provides triage analysis primitives. It exposes CLI binaries to generate fixtures, sign bundles, and perform triage analysis for incident bundles.
+Gemini-Box provides Ed25519 fixture signing and status-code triage. The current analyzer is not a hardened quarantine or sandbox. The versioned Esperanto v1 message schema is in `protocol/esperanto-v1.schema.json`; `analyze --validate-message` checks its structure, not its signature.
 ---
 ## Security & Key Management (IMPORTANT)
 - Do NOT commit private keys to source control.
-- Development: generate an ed25519 keypair locally with the helper script:
-  - `scripts/generate_ed25519_keys.sh` (creates keys in $HOME/.z12/keystore)
-- Production: use a secure keystore (HashiCorp Vault, Cloud KMS, or HSM/PKCS#11). Provide integration hooks so the CLI can read keys from Vault or system keyring.
-- Public keys may be distributed with artifacts for verification, but private keys must remain protected.
+- The fixture generator creates a temporary signing key for test artifacts; it is not a production key workflow.
+- The verifier reads a raw 32-byte public key encoded as hex from `Z3_PUBKEY_HEX` (legacy `Z12_PUBKEY_HEX` is accepted); its default test key is not a trust root.
+- Production key-provider integration and trusted-key rotation are not implemented. Use an external protected keystore before production use.
 ---
 ## Library API (example)
 ```rust
@@ -28,9 +27,7 @@ TriageAnalysis fields include file_path, status_code, incident_type, confidence,
 ---
 ## CLI Usage (examples)
 ```bash
-# Generate a keypair (dev)
-scripts/generate_ed25519_keys.sh
-# Create signed fixture
+# Create an ephemeral signed fixture for tests (not production key management)
 cargo run --release --bin gen_fixtures
 # Verify signed bundle
 cargo run --release --bin evk job.evk.zip
@@ -42,9 +39,9 @@ cargo test --release
 ---
 ## Integration with EVK & ACM
 - Workflow:
-  - Gemini-Box signs a deterministic `.evkp` bundle.
-  - EVK verifies the bundle integrity and signatures.
-  - ACM evaluates evidence and returns a verdict (PURA/VIGLA/POLUITA).
+  - EVK verifies evidence integrity.
+  - Gemini-Box analyzes questionable inputs and reports findings through Esperanto.
+  - ACM evaluates verified findings and returns a determination.
 - For E2E demos, make sure EVK and ACM are configured to find the Gemini public key (via a keystore path or environment variable).
 ---
 ## Container & CI notes
@@ -67,5 +64,5 @@ cargo test --release
 - Use tag-based releases (vX.Y.Z) to trigger image builds and signed artifact publishing.
 ---
 ## Honesty notes
-- Gemini-Box provides signing and triage capabilities. For production, integrate a secure keystore and run sign/verify workflows in CI and release pipelines.
+- Current code provides fixture signing and triage classification, not a production sandbox or key-management service. Production signing needs a protected key provider and verification at each trust boundary.
 MIT Licensed (see LICENSE).
