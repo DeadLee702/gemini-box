@@ -8,13 +8,13 @@
 | Adversarial Compliance Matrix | Compliance and threat determination |
 ---
 ## Summary
-Gemini-Box provides Ed25519 fixture signing and status-code triage. The current analyzer is not a hardened quarantine or sandbox. The versioned Esperanto v1 message schema is in `protocol/esperanto-v1.schema.json`; `analyze --validate-message` checks its structure, not its signature.
+Gemini-Box provides Ed25519 signing and status-code triage. The current analyzer is not a hardened quarantine or sandbox. The versioned Esperanto v1 schema is in `protocol/esperanto-v1.schema.json`; `analyze --validate-message` checks structure only, while `analyze --verify-message` verifies the message signature and evidence digest using a caller-supplied trusted public key, expected origin, and key ID. Key distribution and lifecycle are not implemented.
 ---
 ## Security & Key Management (IMPORTANT)
 - Do NOT commit private keys to source control.
 - The fixture generator creates a temporary signing key for test artifacts; it is not a production key workflow.
 - The verifier reads a raw 32-byte public key encoded as hex from `Z3_PUBKEY_HEX` (legacy `Z12_PUBKEY_HEX` is accepted); its default test key is not a trust root.
-- Production key-provider integration and trusted-key rotation are not implemented. Use an external protected keystore before production use.
+- Production key-provider integration, trusted-key mapping, rotation, and revocation are not implemented. Do not use the example public key as a trust root.
 ---
 ## Library API (example)
 ```rust
@@ -33,6 +33,10 @@ cargo run --release --bin gen_fixtures
 cargo run --release --bin evk job.evk.zip
 # Analyze a signed incident bundle
 cargo run --release --bin analyze test/incident_7f3a.evkp
+# Verify a signed Esperanto message and its evidence bytes
+cargo run --release --bin analyze -- --verify-message protocol/examples/analysis.json \
+  --evidence protocol/examples/analysis.evidence --origin Gemini-Box \
+  --key-id example-gemini-box-key --public-key-hex "$(cat protocol/examples/analysis.pubkey.hex)"
 # Run tests
 cargo test --release
 ```

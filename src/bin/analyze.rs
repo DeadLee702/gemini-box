@@ -1,8 +1,39 @@
 use gemini_box::{analyze_incident, esperanto};
 use std::env;
 
+fn verify_esperanto(args: &[String]) -> Result<(), String> {
+    if args.len() != 11
+        || args[3] != "--evidence"
+        || args[5] != "--origin"
+        || args[7] != "--key-id"
+        || args[9] != "--public-key-hex"
+    {
+        return Err(
+            "Usage: analyze --verify-message <message.json> --evidence <file> --origin <component> --key-id <id> --public-key-hex <hex>".to_string(),
+        );
+    }
+
+    let message_bytes = std::fs::read(&args[2]).map_err(|error| error.to_string())?;
+    let message = esperanto::parse_message_json(&message_bytes)?;
+    let evidence = std::fs::read(&args[4]).map_err(|error| error.to_string())?;
+    let key = esperanto::verifying_key_from_hex(&args[10])?;
+    esperanto::verify_message(&message, &evidence, &args[6], &args[8], &key)?;
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
+
+    if args.get(1).is_some_and(|arg| arg == "--verify-message") {
+        match verify_esperanto(&args) {
+            Ok(()) => println!("VERIFIED: signed Z3 Esperanto v1 message and evidence"),
+            Err(error) => {
+                eprintln!("Esperanto verification failed: {error}");
+                std::process::exit(2);
+            }
+        }
+        return;
+    }
 
     if args.get(1).is_some_and(|arg| arg == "--validate-message") {
         let Some(path) = args.get(2) else {
@@ -16,7 +47,7 @@ fn main() {
                 std::process::exit(2);
             }
         };
-        let message: serde_json::Value = match serde_json::from_slice(&bytes) {
+        let message = match esperanto::parse_message_json(&bytes) {
             Ok(message) => message,
             Err(error) => {
                 eprintln!("Invalid Esperanto JSON: {error}");
@@ -27,7 +58,7 @@ fn main() {
             eprintln!("Invalid Esperanto message: {error}");
             std::process::exit(2);
         }
-        println!("VALID: Z3 Esperanto v1 message");
+        println!("STRUCTURE VALID: Z3 Esperanto v1 message (signature not verified)");
         return;
     }
 
