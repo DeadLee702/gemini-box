@@ -21,6 +21,9 @@ jobs:
       - name: Run cargo tests
         run: cargo test --release --verbose
 
+      - name: Validate Esperanto v1 example
+        run: cargo run --release --bin analyze -- --validate-message protocol/examples/analysis.json
+
       - name: Check formatting
         run: cargo fmt --all --check
 

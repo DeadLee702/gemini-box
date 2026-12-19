@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use zip::ZipArchive;
 
 fn load_pubkey() -> Result<[u8; 32], String> {
-    let pubkey_path = env::var("Z12_PUBKEY_HEX")
+    let pubkey_path = env::var("Z3_PUBKEY_HEX")
+        .or_else(|_| env::var("Z12_PUBKEY_HEX"))
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("test/pubkey.hex"));
 
